@@ -20,4 +20,24 @@ export default defineSchema({
   })
     .index("by_owner", ["ownerId"])
     .index("by_category", ["category"]),
+
+  loans: defineTable({
+    toolId: v.id("tools"),
+    borrowerId: v.id("users"),
+    ownerId: v.id("users"),
+    startDate: v.string(), // "YYYY-MM-DD"
+    endDate: v.string(), // "YYYY-MM-DD"
+    status: v.union(
+      v.literal("requested"),
+      v.literal("approved"),
+      v.literal("declined"),
+      v.literal("returned"),
+      v.literal("cancelled"),
+    ),
+    returnedAt: v.optional(v.number()),
+  })
+    .index("by_tool", ["toolId"])
+    .index("by_borrower", ["borrowerId"])
+    .index("by_owner", ["ownerId"])
+    .index("by_status_and_end", ["status", "endDate"]),
 });

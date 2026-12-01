@@ -23,12 +23,14 @@ export const listPublic = query({
 });
 
 // SIGNED-IN: all tools, optionally filtered by category.
-// No owner details are returned, only whether the tool is yours.
+// No owner details are returned, only whether the tool is yours
+// and whether it is currently lent out.
 export const listAll = query({
   args: { category: v.optional(categoryValidator) },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const { category } = args;
+    const today = new Date().toISOString().slice(0, 10);
 
     const tools = category
       ? await ctx.db
@@ -38,14 +40,27 @@ export const listAll = query({
           .take(200)
       : await ctx.db.query("tools").order("desc").take(200);
 
-    return tools.map((t) => ({
-      _id: t._id,
-      name: t.name,
-      category: t.category,
-      condition: t.condition,
-      description: t.description,
-      isMine: t.ownerId === user._id,
-    }));
+    return await Promise.all(
+      tools.map(async (t) => {
+        const loans = await ctx.db
+          .query("loans")
+          .withIndex("by_tool", (q) => q.eq("toolId", t._id))
+          .take(100);
+        // Lent out = approved, started, and not yet marked returned.
+        const isOnLoan = loans.some(
+          (l) => l.status === "approved" && l.startDate <= today,
+        );
+        return {
+          _id: t._id,
+          name: t.name,
+          category: t.category,
+          condition: t.condition,
+          description: t.description,
+          isMine: t.ownerId === user._id,
+          isOnLoan,
+        };
+      }),
+    );
   },
 });
 
@@ -93,8 +108,8 @@ export const update = mutation({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const tool = await ctx.db.get(args.toolId);
-    if (!tool) throw new Error("Tool not found");
-    if (tool.ownerId !== user._id) throw new Error("Not allowed");
+    if (!tool) throw new ConvexError("Tool not found");
+    if (tool.ownerId !== user._id) throw new ConvexError("Not allowed");
 
     await ctx.db.patch(args.toolId, {
       name: cleanText(args.name, "Name", 1, 80),
@@ -106,14 +121,33 @@ export const update = mutation({
 });
 
 // Owner, or an admin (admins can remove any listing).
+// Open requests are cancelled so nothing is left pointing at a deleted tool.
 export const remove = mutation({
   args: { toolId: v.id("tools") },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const tool = await ctx.db.get(args.toolId);
-    if (!tool) throw new Error("Tool not found");
-    if (tool.ownerId !== user._id && user.role !== "admin") {
-      throw new Error("Not allowed");
+    if (!tool) throw new ConvexError("Tool not found");
+
+    const isAdmin = user.role === "admin";
+    if (tool.ownerId !== user._id && !isAdmin) {
+      throw new ConvexError("Not allowed");
+    }
+
+    const loans = await ctx.db
+      .query("loans")
+      .withIndex("by_tool", (q) => q.eq("toolId", tool._id))
+      .take(500);
+
+    const lentOut = loans.some((l) => l.status === "approved");
+    if (lentOut && !isAdmin) {
+      throw new ConvexError("This tool is lent out. Mark it as returned first.");
+    }
+
+    for (const l of loans) {
+      if (l.status === "requested" || l.status === "approved") {
+        await ctx.db.patch(l._id, { status: "cancelled" });
+      }
     }
     await ctx.db.delete(args.toolId);
   },

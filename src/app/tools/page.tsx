@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { SignInButton } from "@clerk/nextjs";
 import { api } from "../../../convex/_generated/api";
+import { Id } from "../../../convex/_generated/dataModel";
 import {
   CATEGORY_LABELS,
   CATEGORY_OPTIONS,
@@ -13,6 +14,7 @@ import {
   type Condition,
 } from "@/lib/constants";
 import { getErrorMessage } from "@/lib/errors";
+import BorrowForm from "@/components/BorrowForm";
 
 const inputClass = "w-full rounded-lg border bg-transparent px-3 py-2";
 
@@ -49,7 +51,7 @@ function ToolsBoard() {
   const mine = useQuery(api.tools.listMine);
   const removeTool = useMutation(api.tools.remove);
 
-  async function handleDelete(toolId: (typeof mine extends (infer T)[] | undefined ? T : never)["_id"]) {
+  async function handleDelete(toolId: Id<"tools">) {
     if (!confirm("Delete this listing?")) return;
     try {
       await removeTool({ toolId });
@@ -103,6 +105,12 @@ function ToolsBoard() {
                 {CATEGORY_LABELS[t.category]} · {CONDITION_LABELS[t.condition]}
               </p>
               <p className="mt-2 text-sm">{t.description}</p>
+              <p
+                className={`mt-2 text-xs font-medium ${t.isOnLoan ? "text-amber-600" : "text-emerald-600"}`}
+              >
+                {t.isOnLoan ? "Currently lent out" : "Available"}
+              </p>
+              {!t.isMine && <BorrowForm toolId={t._id} />}
             </li>
           ))}
         </ul>
