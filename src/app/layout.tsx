@@ -10,6 +10,7 @@ import {
 } from "@clerk/nextjs";
 import ConvexClientProvider from "@/components/ConvexClientProvider";
 import StoreUser from "@/components/StoreUser";
+import AdminLink from "@/components/AdminLink";
 import "./globals.css";
 import Link from "next/link";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -42,6 +43,7 @@ export default function RootLayout({
                     <Link href="/requests" className="text-sm text-neutral-600 hover:underline">
                       Requests
                     </Link>
+                    <AdminLink />
                   </Show>
                 </Suspense>
               </nav>
