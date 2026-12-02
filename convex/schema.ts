@@ -35,6 +35,9 @@ export default defineSchema({
       v.literal("cancelled"),
     ),
     returnedAt: v.optional(v.number()),
+    // Date (YYYY-MM-DD) on which an overdue reminder was last sent.
+    // Lets the daily n8n job skip loans it already reminded today.
+    lastReminderOn: v.optional(v.string()),
   })
     .index("by_tool", ["toolId"])
     .index("by_borrower", ["borrowerId"])

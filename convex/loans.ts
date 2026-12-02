@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query, QueryCtx, MutationCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 import { requireUser } from "./lib/auth";
 
@@ -90,7 +91,7 @@ export const request = mutation({
     }
 
     // ownerId is copied from the tool on the server, never from the browser.
-    return await ctx.db.insert("loans", {
+    const loanId = await ctx.db.insert("loans", {
       toolId: tool._id,
       borrowerId: user._id,
       ownerId: tool.ownerId,
@@ -98,7 +99,15 @@ export const request = mutation({
       endDate: args.endDate,
       status: "requested",
     });
-    // Phase 5: this is where Convex will call the n8n notification webhook.
+
+    // Tell n8n (which emails the owner). Scheduled, so a slow or failing
+    // n8n can never make the request itself fail.
+    await ctx.scheduler.runAfter(0, internal.notify.sendLoanRequested, {
+      loanId,
+      attempt: 0,
+    });
+
+    return loanId;
   },
 });
 

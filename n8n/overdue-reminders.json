@@ -1,0 +1,176 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "9cf5c33b-5ad3-4238-8d17-0a6061b6b350",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -288,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://little-bandicoot-589.eu-west-1.convex.site/n8n/overdue-loans",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "bed16901-55b9-4bee-ba89-c0a1e7dfd3b5",
+      "name": "Get overdue loans",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -80,
+        -32
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "xiUc9Br3cpiSDzIY",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "loans",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        128,
+        16
+      ],
+      "id": "38d6963d-a86c-42ea-944b-259b84828433",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.loans.borrowerEmail }}",
+        "subject": "Reminder: please return \"{{ $json.loans.toolName }}\"",
+        "emailType": "text",
+        "message": "Hi {{ $json.loans.borrowerName }},  \"{{ $json.loans.toolName }}\" was due back on {{ $json.loans.endDate }} and is now {{ $json.loans.daysOverdue }} day(s) overdue.  Please return it to {{ $json.loans.ownerName }} as soon as you can, or contact them if you need more time.  Thanks, LendLoop",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        336,
+        48
+      ],
+      "id": "3231a3ed-3c58-43b3-b4d9-c137bb4c2ec1",
+      "name": "Send a message",
+      "webhookId": "aa8ac8e7-5dff-4286-8669-ebcf52fbbb68",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Xc2Pxb1t3Cjlveih",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://little-bandicoot-589.eu-west-1.convex.site/n8n/mark-reminded",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "loanId",
+              "value": "={{ $('Split Out').item.json.loans.loanId }}"
+            },
+            {
+              "name": "date",
+              "value": "={{ $('Split Out').item.json.today }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        496,
+        -128
+      ],
+      "id": "175d6388-bc0f-4549-aa9d-c888fadd081e",
+      "name": "Mark reminded",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "xiUc9Br3cpiSDzIY",
+          "name": "Header Auth account 2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get overdue loans",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get overdue loans": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Mark reminded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark reminded": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ce9d3d93df633fba50ae459c5cb69edbe447b86d0b8591c4837f42fcaf50984b"
+  }
+}

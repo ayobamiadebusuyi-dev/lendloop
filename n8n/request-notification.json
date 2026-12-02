@@ -1,0 +1,122 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "loan-requested",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -208,
+        0
+      ],
+      "id": "d9e03519-b40e-4ee9-90f9-3a7c33d738c8",
+      "name": "Webhook",
+      "webhookId": "78f559ba-e79c-41d4-84ad-fdaba5f1e1f1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "tjzEzmSvrgWD1OKG",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.body.ownerEmail }}",
+        "subject": "=New loan request for {{ $json.body.toolName }}",
+        "emailType": "text",
+        "message": "=Hi {{ $json.body.ownerName }},  {{ $json.body.borrowerName }} would like to borrow \"{{ $json.body.toolName }}\" from {{ $json.body.startDate }} to {{ $json.body.endDate }}.  Open LendLoop and go to Requests to approve or decline.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        304,
+        112
+      ],
+      "id": "bdd9cee7-6d98-4897-b8be-e0e387d3fb86",
+      "name": "Send a message2",
+      "webhookId": "800f65a2-5177-449d-98fe-36f06b02ed9d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "e2yQfkGax3JezWNJ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"ok\": true }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        496,
+        160
+      ],
+      "id": "e3a47f47-d400-49a0-8626-d094a71d304f",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.body.eventId }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        16,
+        80
+      ],
+      "id": "3c956a18-65cb-4c81-a4ae-b1b7fd7e7d4b",
+      "name": "Remove Duplicates"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ce9d3d93df633fba50ae459c5cb69edbe447b86d0b8591c4837f42fcaf50984b"
+  }
+}
