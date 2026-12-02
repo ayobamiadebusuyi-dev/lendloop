@@ -90,6 +90,20 @@ export const request = mutation({
       throw new ConvexError("You already have a pending request for those dates");
     }
 
+    // Cap open requests per borrower so one account can't flood owners
+    // with notification emails.
+    const myLoans = await ctx.db
+      .query("loans")
+      .withIndex("by_borrower", (q) => q.eq("borrowerId", user._id))
+      .order("desc")
+      .take(100);
+    const openRequests = myLoans.filter((l) => l.status === "requested").length;
+    if (openRequests >= 10) {
+      throw new ConvexError(
+        "You have too many pending requests. Wait for owners to respond or cancel some.",
+      );
+    }
+
     // ownerId is copied from the tool on the server, never from the browser.
     const loanId = await ctx.db.insert("loans", {
       toolId: tool._id,

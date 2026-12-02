@@ -1,14 +1,23 @@
 import { mutation, query } from "./_generated/server";
 
-// Runs once after sign-in: creates the user row, and fills in
-// name/email later if they were missing when the row was first made.
+// Names are shown to other users (owners see the borrower's name), so they
+// must never contain an email address. If Clerk has no usable name, we show
+// "Neighbor" instead of falling back to the email.
+function displayName(raw: string | null | undefined): string {
+  const name = (raw ?? "").trim();
+  if (!name || name.includes("@")) return "Neighbor";
+  return name.slice(0, 60);
+}
+
+// Runs once after sign-in: creates the user row, and keeps
+// name/email in sync if they change in Clerk.
 export const store = mutation({
   args: {},
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
 
-    const name = identity.name ?? identity.email ?? "Neighbor";
+    const name = displayName(identity.name);
     const email = identity.email ?? "";
 
     const existing = await ctx.db
@@ -17,8 +26,11 @@ export const store = mutation({
       .unique();
 
     if (existing) {
-      if (email && existing.email !== email) {
-        await ctx.db.patch(existing._id, { email, name });
+      if (existing.name !== name || (email && existing.email !== email)) {
+        await ctx.db.patch(existing._id, {
+          name,
+          ...(email ? { email } : {}),
+        });
       }
       return existing._id;
     }
