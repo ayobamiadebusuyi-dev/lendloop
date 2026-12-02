@@ -116,11 +116,11 @@ export const request = mutation({
 
     // Tell n8n (which emails the owner). Scheduled, so a slow or failing
     // n8n can never make the request itself fail.
-    await ctx.scheduler.runAfter(0, internal.notify.sendLoanRequested, {
+      await ctx.scheduler.runAfter(0, internal.notify.sendLoanEvent, {
       loanId,
+      eventType: "requested",
       attempt: 0,
     });
-
     return loanId;
   },
 });
@@ -148,6 +148,13 @@ export const respond = mutation({
     }
 
     await ctx.db.patch(loan._id, { status: args.decision });
+
+    // Tell the borrower the outcome (n8n emails them).
+    await ctx.scheduler.runAfter(0, internal.notify.sendLoanEvent, {
+      loanId: loan._id,
+      eventType: args.decision,
+      attempt: 0,
+    });
   },
 });
 
