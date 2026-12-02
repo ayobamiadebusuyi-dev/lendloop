@@ -1,9 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "convex/react";
 import { Show, SignInButton } from "@clerk/nextjs";
 import { api } from "../../convex/_generated/api";
 import { CATEGORY_LABELS } from "@/lib/constants";
+
+const STEPS = [
+  { title: "List a tool", text: "Add something you own but rarely use." },
+  { title: "Request to borrow", text: "Pick dates. Double bookings are blocked." },
+  { title: "Approve and return", text: "Owners approve, and mark it returned." },
+];
 
 export default function Home() {
   const tools = useQuery(api.tools.listPublic);
@@ -16,7 +23,7 @@ export default function Home() {
           Borrow what you need. Lend what you don&apos;t.
         </p>
 
-        <div className="mt-6">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Show when="signed-out">
             <SignInButton mode="modal">
               <button className="rounded-lg bg-emerald-600 px-5 py-2.5 font-medium text-white hover:bg-emerald-700">
@@ -25,11 +32,34 @@ export default function Home() {
             </SignInButton>
           </Show>
           <Show when="signed-in">
-            <p className="text-neutral-500">
-              You&apos;re signed in. Listing and borrowing tools is coming next.
-            </p>
+            <Link
+              href="/tools"
+              className="rounded-lg bg-emerald-600 px-5 py-2.5 font-medium text-white hover:bg-emerald-700"
+            >
+              Browse tools
+            </Link>
+            <Link
+              href="/requests"
+              className="rounded-lg border px-5 py-2.5 font-medium hover:bg-neutral-50"
+            >
+              My requests
+            </Link>
           </Show>
         </div>
+      </section>
+
+      <section className="mt-12">
+        <ol className="grid gap-3 sm:grid-cols-3">
+          {STEPS.map((step, i) => (
+            <li key={step.title} className="rounded-lg border p-4">
+              <p className="text-sm font-semibold text-emerald-700">
+                Step {i + 1}
+              </p>
+              <p className="mt-1 font-medium">{step.title}</p>
+              <p className="mt-1 text-sm text-neutral-500">{step.text}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="mt-12">
@@ -46,7 +76,10 @@ export default function Home() {
         {tools && tools.length > 0 && (
           <ul className="grid gap-3 sm:grid-cols-2">
             {tools.map((tool, i) => (
-              <li key={i} className="rounded-lg border p-4">
+              <li
+                key={i}
+                className="rounded-lg border p-4 transition-colors hover:bg-neutral-50"
+              >
                 <p className="font-medium">{tool.name}</p>
                 <p className="text-sm text-neutral-500">
                   {CATEGORY_LABELS[tool.category] ?? tool.category}
@@ -55,6 +88,12 @@ export default function Home() {
             ))}
           </ul>
         )}
+
+        <Show when="signed-out">
+          <p className="mt-4 text-center text-sm text-neutral-500">
+            Sign in to see details and request to borrow.
+          </p>
+        </Show>
       </section>
     </main>
   );

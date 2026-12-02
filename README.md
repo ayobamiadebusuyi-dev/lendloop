@@ -4,7 +4,7 @@ A neighborhood tool-lending board. Neighbors list tools they own, others
 request to borrow them for a date range, and owners approve or decline.
 Email notifications run through n8n.
 
-**Live demo:** _add your Vercel URL here after deploying_
+**Live demo:** https://lendloop-omega.vercel.app (sign up with any email)
 
 ## Features
 
