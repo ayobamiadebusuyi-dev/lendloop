@@ -1,4 +1,5 @@
 {
+  "name": "LendLoop - overdue reminders",
   "nodes": [
     {
       "parameters": {
@@ -21,7 +22,7 @@
     },
     {
       "parameters": {
-        "url": "https://little-bandicoot-589.eu-west-1.convex.site/n8n/overdue-loans",
+        "url": "https://valuable-pheasant-357.eu-west-1.convex.site/n8n/overdue-loans",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {}
@@ -59,9 +60,9 @@
     {
       "parameters": {
         "sendTo": "={{ $json.loans.borrowerEmail }}",
-        "subject": "Reminder: please return \"{{ $json.loans.toolName }}\"",
+        "subject": "=Reminder: please return \"{{ $json.loans.toolName }}\"",
         "emailType": "text",
-        "message": "Hi {{ $json.loans.borrowerName }},  \"{{ $json.loans.toolName }}\" was due back on {{ $json.loans.endDate }} and is now {{ $json.loans.daysOverdue }} day(s) overdue.  Please return it to {{ $json.loans.ownerName }} as soon as you can, or contact them if you need more time.  Thanks, LendLoop",
+        "message": "=Hi {{ $json.loans.borrowerName }},  \"{{ $json.loans.toolName }}\" was due back on {{ $json.loans.endDate }} and is now {{ $json.loans.daysOverdue }} day(s) overdue.  Please return it to {{ $json.loans.ownerName }} as soon as you can, or contact them if you need more time.  Thanks, LendLoop",
         "options": {}
       },
       "type": "n8n-nodes-base.gmail",
@@ -83,7 +84,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://little-bandicoot-589.eu-west-1.convex.site/n8n/mark-reminded",
+        "url": "https://valuable-pheasant-357.eu-west-1.convex.site/n8n/mark-reminded",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -117,6 +118,7 @@
       }
     }
   ],
+  "pinData": {},
   "connections": {
     "Schedule Trigger": {
       "main": [
@@ -168,9 +170,21 @@
       ]
     }
   },
-  "pinData": {},
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "CyE1txHNfEiAuLYx"
+  },
+  "versionId": "f6b56ef8-635a-467a-9ac9-0df8ffc3ad26",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ce9d3d93df633fba50ae459c5cb69edbe447b86d0b8591c4837f42fcaf50984b"
-  }
+  },
+  "nodeGroups": [],
+  "id": "HSBbY3AmZXaZIdVh",
+  "tags": []
 }

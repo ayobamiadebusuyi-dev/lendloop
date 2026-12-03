@@ -1,42 +1,36 @@
 {
+  "name": "LendLoop - request notification",
   "nodes": [
     {
       "parameters": {
         "httpMethod": "POST",
         "path": "loan-requested",
-        "authentication": "headerAuth",
         "responseMode": "responseNode",
         "options": {}
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
       "position": [
-        -208,
-        0
+        -288,
+        -48
       ],
       "id": "d9e03519-b40e-4ee9-90f9-3a7c33d738c8",
       "name": "Webhook",
-      "webhookId": "78f559ba-e79c-41d4-84ad-fdaba5f1e1f1",
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "tjzEzmSvrgWD1OKG",
-          "name": "Header Auth account"
-        }
-      }
+      "webhookId": "78f559ba-e79c-41d4-84ad-fdaba5f1e1f1"
     },
     {
       "parameters": {
-        "sendTo": "={{ $json.body.ownerEmail }}",
-        "subject": "=New loan request for {{ $json.body.toolName }}",
+        "sendTo": "={{ $json.recipientEmail }}",
+        "subject": "={{ $json.eventType === 'requested' ? 'New loan request for ' + $json.toolName : 'Your request for ' + $json.toolName + ' was ' + $json.eventType }}",
         "emailType": "text",
-        "message": "=Hi {{ $json.body.ownerName }},  {{ $json.body.borrowerName }} would like to borrow \"{{ $json.body.toolName }}\" from {{ $json.body.startDate }} to {{ $json.body.endDate }}.  Open LendLoop and go to Requests to approve or decline.",
+        "message": "={{ $json.eventType === 'requested' ? 'Hi ' + $json.recipientName + ',\\n\\n' + $json.otherPartyName + ' would like to borrow \"' + $json.toolName + '\" from ' + $json.startDate + ' to ' + $json.endDate + '.\\n\\nOpen LendLoop and go to Requests to approve or decline.' : 'Hi ' + $json.recipientName + ',\\n\\n' + $json.otherPartyName + ' has ' + $json.eventType + ' your request to borrow \"' + $json.toolName + '\" (' + $json.startDate + ' to ' + $json.endDate + ').\\n\\nOpen LendLoop and go to Requests for details.' }}",
         "options": {}
       },
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        304,
-        112
+        288,
+        32
       ],
       "id": "bdd9cee7-6d98-4897-b8be-e0e387d3fb86",
       "name": "Send a message2",
@@ -57,8 +51,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        496,
-        160
+        480,
+        128
       ],
       "id": "e3a47f47-d400-49a0-8626-d094a71d304f",
       "name": "Respond to Webhook"
@@ -66,25 +60,88 @@
     {
       "parameters": {
         "operation": "removeItemsSeenInPreviousExecutions",
-        "dedupeValue": "={{ $json.body.eventId }}",
+        "dedupeValue": "={{ $json.eventId }}",
         "options": {}
       },
       "type": "n8n-nodes-base.removeDuplicates",
       "typeVersion": 2,
       "position": [
-        16,
-        80
+        80,
+        -16
       ],
       "id": "3c956a18-65cb-4c81-a4ae-b1b7fd7e7d4b",
       "name": "Remove Duplicates"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\n// Secret lives in an n8n Variable (Cloud) or an environment variable (self-hosted).\nlet secret;\ntry { secret = $vars.N8N_WEBHOOK_SECRET; } catch (e) {}\nif (!secret) { try { secret = $env.N8N_WEBHOOK_SECRET; } catch (e) {} }\nif (!secret) throw new Error('N8N_WEBHOOK_SECRET is not configured in n8n');\n\nconst item = $input.first().json;\nconst headers = item.headers || {};\nconst signature = headers['x-lendloop-signature'] || '';\nconst timestamp = headers['x-lendloop-timestamp'] || '';\nconst body = item.body;\n\nif (!signature || !timestamp || !body) {\n  throw new Error('Missing signature headers or body');\n}\n\n// Reject replays: the request must be less than 5 minutes old.\nconst ageMs = Math.abs(Date.now() - Number(timestamp));\nif (!Number.isFinite(ageMs) || ageMs > 5 * 60 * 1000) {\n  throw new Error('Stale or invalid timestamp');\n}\n\nconst expected =\n  'sha256=' +\n  crypto\n    .createHmac('sha256', secret)\n    .update(`${timestamp}.${JSON.stringify(body)}`)\n    .digest('hex');\n\nconst a = Buffer.from(expected);\nconst b = Buffer.from(signature);\nif (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {\n  throw new Error('Invalid signature');\n}\n\n// Signature is valid: pass only the verified payload downstream.\nreturn [{ json: body }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        -32
+      ],
+      "id": "bb406eb8-4195-469a-be85-cc9a9af15b77",
+      "name": "Verify signature"
     }
   ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "lendloop-ayobami.app.n8n.cloud",
+            "user-agent": "Convex/1.0",
+            "content-length": "306",
+            "accept": "*/*",
+            "accept-encoding": "gzip, br",
+            "cdn-loop": "cloudflare; loops=1; subreqs=1",
+            "cf-connecting-ip": "54.73.189.39",
+            "cf-ew-via": "15",
+            "cf-ipcountry": "IE",
+            "cf-ray": "a63af7f11b0c2981-DUB",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-worker": "n8n.cloud",
+            "content-type": "application/json",
+            "x-forwarded-for": "54.73.189.39, 162.158.49.253",
+            "x-forwarded-host": "lendloop-ayobami.app.n8n.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-prod-users-gwc-85-64c686fc96-b24b2",
+            "x-is-trusted": "yes",
+            "x-lendloop-signature": "sha256=63fb8f3d70a0671ca32297e9a45d8397c85182c89f054c51dcf8e53b2d918b92",
+            "x-lendloop-timestamp": "1796221186689",
+            "x-real-ip": "54.73.189.39"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "eventId": "loan-approved:j57cnv1kw6xwrg687hb9q6164x8kbm6k",
+            "eventType": "approved",
+            "sentAt": "2026-12-02T14:19:46.689Z",
+            "endDate": "2027-02-11",
+            "otherPartyName": "Ayobami Adebusuyi",
+            "recipientEmail": "ayobamiadebusuyi+borrower@gmail.com",
+            "recipientName": "Neighbor",
+            "startDate": "2027-02-09",
+            "toolName": "Ladder"
+          },
+          "webhookUrl": "https://lendloop-ayobami.app.n8n.cloud/webhook/loan-requested",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
   "connections": {
     "Webhook": {
       "main": [
         [
           {
-            "node": "Remove Duplicates",
+            "node": "Verify signature",
             "type": "main",
             "index": 0
           }
@@ -112,11 +169,34 @@
           }
         ]
       ]
+    },
+    "Verify signature": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "pinData": {},
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "CyE1txHNfEiAuLYx",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "37638710-a436-4061-9443-d0dff5d3e9c8",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ce9d3d93df633fba50ae459c5cb69edbe447b86d0b8591c4837f42fcaf50984b"
-  }
+  },
+  "nodeGroups": [],
+  "id": "FhQQvj7ESzZXknKQ",
+  "tags": []
 }
