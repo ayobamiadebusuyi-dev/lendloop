@@ -3,6 +3,17 @@
 import { useState } from "react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { SignInButton } from "@clerk/nextjs";
+import {
+  Drill,
+  Heart,
+  Package,
+  PackageOpen,
+  Pencil,
+  Shovel,
+  Tent,
+  Trash2,
+  UtensilsCrossed,
+} from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import { Id } from "../../../convex/_generated/dataModel";
 import {
@@ -16,7 +27,23 @@ import {
 import { getErrorMessage } from "@/lib/errors";
 import BorrowForm from "@/components/BorrowForm";
 
-const inputClass = "w-full rounded-lg border bg-transparent px-3 py-2";
+const inputClass =
+  "w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-primary";
+
+const primaryButton =
+  "inline-flex items-center justify-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-60";
+
+const secondaryButton =
+  "inline-flex items-center justify-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold transition-colors hover:bg-muted";
+
+function CategoryIcon({ category, className }: { category: string; className?: string }) {
+  const c = category.toLowerCase();
+  if (c.includes("power")) return <Drill className={className} strokeWidth={1.5} aria-hidden="true" />;
+  if (c.includes("garden")) return <Shovel className={className} strokeWidth={1.5} aria-hidden="true" />;
+  if (c.includes("kitchen")) return <UtensilsCrossed className={className} strokeWidth={1.5} aria-hidden="true" />;
+  if (c.includes("camp")) return <Tent className={className} strokeWidth={1.5} aria-hidden="true" />;
+  return <Package className={className} strokeWidth={1.5} aria-hidden="true" />;
+}
 
 export default function ToolsPage() {
   const { isLoading, isAuthenticated } = useConvexAuth();
@@ -24,25 +51,33 @@ export default function ToolsPage() {
 
   let content;
   if (isLoading) {
-    content = <p className="text-neutral-500">Loading…</p>;
+    content = <p className="text-muted-foreground">Loading…</p>;
   } else if (!isAuthenticated) {
     content = (
-      <div className="text-center">
-        <p className="mb-4 text-neutral-500">Please sign in to lend or borrow tools.</p>
-        <SignInButton mode="modal">
-          <button className="rounded-lg bg-emerald-600 px-5 py-2.5 font-medium text-white hover:bg-emerald-700">
-            Sign in
-          </button>
-        </SignInButton>
+      <div className="mx-auto mt-10 max-w-md rounded-2xl border border-border bg-card px-6 py-12 text-center">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-muted text-primary">
+          <PackageOpen className="size-7" aria-hidden="true" />
+        </span>
+        <h1 className="mt-4 text-xl font-bold">Borrow a little closer.</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          Please sign in to lend or borrow tools.
+        </p>
+        <div className="mt-5">
+          <SignInButton mode="modal">
+            <button type="button" className={primaryButton}>
+              Sign in
+            </button>
+          </SignInButton>
+        </div>
       </div>
     );
   } else if (!me) {
-    content = <p className="text-neutral-500">Setting up your account…</p>;
+    content = <p className="text-muted-foreground">Setting up your account…</p>;
   } else {
     content = <ToolsBoard />;
   }
 
-  return <main className="mx-auto max-w-3xl px-6 py-10">{content}</main>;
+  return <main className="mx-auto max-w-6xl px-5 pb-16 pt-9 sm:px-8 sm:pt-12">{content}</main>;
 }
 
 function ToolsBoard() {
@@ -60,88 +95,301 @@ function ToolsBoard() {
     }
   }
 
+  const pillBase =
+    "shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  const pillActive = "bg-primary text-primary-foreground";
+  const pillIdle =
+    "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground";
+
   return (
     <div className="space-y-12">
-      <section>
-        <h2 className="mb-4 text-xl font-semibold">List a tool</h2>
-        <CreateToolForm />
-      </section>
-
-      <section>
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 className="text-xl font-semibold">All tools</h2>
-          <select
-            className="rounded-lg border bg-transparent px-3 py-2"
-            value={category}
-            onChange={(e) => setCategory(e.target.value as Category | "")}
-          >
-            <option value="">All categories</option>
-            {CATEGORY_OPTIONS.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </select>
+      <section aria-labelledby="page-title">
+        <div className="flex items-center gap-2 text-sm font-medium text-primary">
+          <span className="size-2 rounded-full bg-primary" /> Good things are closer than you think
+        </div>
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 id="page-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
+              Borrow a little closer.
+            </h1>
+            <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+              Useful tools, shared by the people right around you.
+            </p>
+          </div>
+          {tools !== undefined && (
+            <p className="text-sm font-medium text-muted-foreground">
+              {tools.length} {tools.length === 1 ? "tool" : "tools"} nearby
+            </p>
+          )}
         </div>
 
-        {tools === undefined && <p className="text-neutral-500">Loading…</p>}
-        {tools && tools.length === 0 && (
-          <p className="rounded-lg border border-dashed p-6 text-center text-neutral-500">
-            No tools in this category yet.
-          </p>
-        )}
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {tools?.map((t) => (
-            <li key={t._id} className="rounded-lg border p-4">
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-medium">{t.name}</p>
-                {t.isMine && (
-                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">
-                    Your tool
-                  </span>
-                )}
-              </div>
-              <p className="text-sm text-neutral-500">
-                {CATEGORY_LABELS[t.category]} · {CONDITION_LABELS[t.condition]}
-              </p>
-              <p className="mt-2 text-sm">{t.description}</p>
-              <p
-                className={`mt-2 text-xs font-medium ${t.isOnLoan ? "text-amber-600" : "text-emerald-600"}`}
-              >
-                {t.isOnLoan ? "Currently lent out" : "Available"}
-              </p>
-              {!t.isMine && <BorrowForm toolId={t._id} />}
-            </li>
+        <nav className="mt-8 flex gap-2 overflow-x-auto pb-2" aria-label="Filter tools by category">
+          <button
+            type="button"
+            aria-pressed={category === ""}
+            onClick={() => setCategory("")}
+            className={`${pillBase} ${category === "" ? pillActive : pillIdle}`}
+          >
+            All
+          </button>
+          {CATEGORY_OPTIONS.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              aria-pressed={category === c.value}
+              onClick={() => setCategory(c.value as Category)}
+              className={`${pillBase} ${category === c.value ? pillActive : pillIdle}`}
+            >
+              {c.label}
+            </button>
           ))}
-        </ul>
+        </nav>
+
+        {tools === undefined && <p className="mt-5 text-muted-foreground">Loading…</p>}
+
+        {tools && tools.length === 0 && (
+          <div
+            className="mt-5 flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center"
+            aria-live="polite"
+          >
+            <span className="flex size-14 items-center justify-center rounded-full bg-muted text-primary">
+              <PackageOpen className="size-7" aria-hidden="true" />
+            </span>
+            <h2 className="mt-4 text-lg font-bold">No tools in this corner yet</h2>
+            <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">
+              Try another category. Your neighbors might have just the thing you need.
+            </p>
+            {category !== "" && (
+              <button type="button" onClick={() => setCategory("")} className={`mt-5 ${primaryButton}`}>
+                <Heart className="size-4" aria-hidden="true" /> Browse all tools
+              </button>
+            )}
+          </div>
+        )}
+
+        {tools && tools.length > 0 && (
+          <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {tools.map((t) => (
+              <li
+                key={t._id}
+                className="flex flex-col rounded-2xl border border-border bg-card p-4 transition-shadow hover:shadow-md sm:p-5"
+              >
+                <div className="relative flex h-32 items-center justify-center rounded-xl bg-secondary">
+                  <CategoryIcon category={t.category} className="size-14 text-primary" />
+                  {t.isMine && (
+                    <span className="absolute right-2.5 top-2.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-semibold">
+                      Your tool
+                    </span>
+                  )}
+                </div>
+                <div className="mt-4 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {CATEGORY_LABELS[t.category]}
+                    </p>
+                    <h2 className="mt-1 text-base font-bold">{t.name}</h2>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold">
+                    {CONDITION_LABELS[t.condition]}
+                  </span>
+                </div>
+                {t.description && (
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.description}</p>
+                )}
+                <p
+                  className={`mt-3 inline-flex items-center gap-1.5 text-xs font-semibold ${t.isOnLoan ? "text-amber-600" : "text-primary"}`}
+                >
+                  <span
+                    className={`size-2 rounded-full ${t.isOnLoan ? "bg-amber-500" : "bg-primary"}`}
+                  />
+                  {t.isOnLoan ? "Currently lent out" : "Available"}
+                </p>
+                {!t.isMine && (
+                  <div className="mt-3 border-t border-border pt-3">
+                    <BorrowForm toolId={t._id} />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
-      <section>
-        <h2 className="mb-4 text-xl font-semibold">My listings</h2>
-        {mine === undefined && <p className="text-neutral-500">Loading…</p>}
-        {mine && mine.length === 0 && (
-          <p className="text-neutral-500">You haven&apos;t listed any tools yet.</p>
-        )}
-        <ul className="space-y-3">
-          {mine?.map((t) => (
-            <li key={t._id} className="flex items-center justify-between rounded-lg border p-4">
-              <div>
-                <p className="font-medium">{t.name}</p>
-                <p className="text-sm text-neutral-500">
-                  {CATEGORY_LABELS[t.category]} · {CONDITION_LABELS[t.condition]}
-                </p>
-              </div>
-              <button
-                onClick={() => handleDelete(t._id)}
-                className="rounded-lg border border-red-300 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
-              >
-                Delete
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="grid gap-8 lg:grid-cols-2">
+        <section>
+          <h2 className="mb-4 text-xl font-bold tracking-tight">List a tool</h2>
+          <CreateToolForm />
+        </section>
+
+        <section>
+          <h2 className="mb-4 text-xl font-bold tracking-tight">My listings</h2>
+          {mine === undefined && <p className="text-muted-foreground">Loading…</p>}
+          {mine && mine.length === 0 && (
+            <p className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
+              You haven&apos;t listed any tools yet.
+            </p>
+          )}
+          <ul className="space-y-3">
+            {mine?.map((t) => (
+              <MyListingRow key={t._id} tool={t} onDelete={handleDelete} />
+            ))}
+          </ul>
+        </section>
+      </div>
     </div>
+  );
+}
+
+type MyTool = {
+  _id: Id<"tools">;
+  name: string;
+  category: Category;
+  condition: Condition;
+  description?: string;
+};
+
+function MyListingRow({
+  tool,
+  onDelete,
+}: {
+  tool: MyTool;
+  onDelete: (toolId: Id<"tools">) => void;
+}) {
+  const updateTool = useMutation(api.tools.update);
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(tool.name);
+  const [category, setCategory] = useState<Category>(tool.category);
+  const [condition, setCondition] = useState<Condition>(tool.condition);
+  const [description, setDescription] = useState(tool.description ?? "");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  function startEditing() {
+    // Always start from the latest saved values.
+    setName(tool.name);
+    setCategory(tool.category);
+    setCondition(tool.condition);
+    setDescription(tool.description ?? "");
+    setError("");
+    setEditing(true);
+  }
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (!name.trim()) {
+      setError("Please give the tool a name");
+      return;
+    }
+    setSaving(true);
+    try {
+      await updateTool({
+        toolId: tool._id,
+        name: name.trim(),
+        category,
+        condition,
+        description,
+      });
+      setEditing(false);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (editing) {
+    return (
+      <li className="rounded-2xl border border-primary bg-card p-4">
+        <form onSubmit={handleSave} className="space-y-3">
+          <input
+            className={inputClass}
+            value={name}
+            maxLength={80}
+            placeholder="Tool name"
+            onChange={(e) => setName(e.target.value)}
+            autoFocus
+          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <select
+              className={inputClass}
+              value={category}
+              onChange={(e) => setCategory(e.target.value as Category)}
+            >
+              {CATEGORY_OPTIONS.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <select
+              className={inputClass}
+              value={condition}
+              onChange={(e) => setCondition(e.target.value as Condition)}
+            >
+              {CONDITION_OPTIONS.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <textarea
+            className={inputClass}
+            rows={2}
+            value={description}
+            maxLength={300}
+            placeholder="Short description"
+            onChange={(e) => setDescription(e.target.value)}
+          />
+          {error && (
+            <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <button type="submit" disabled={saving} className={primaryButton}>
+              {saving ? "Saving…" : "Save changes"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              className={secondaryButton}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </li>
+    );
+  }
+
+  return (
+    <li className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary">
+          <CategoryIcon category={tool.category} className="size-6 text-primary" />
+        </span>
+        <div className="min-w-0">
+          <p className="truncate font-bold">{tool.name}</p>
+          <p className="text-sm text-muted-foreground">
+            {CATEGORY_LABELS[tool.category]} · {CONDITION_LABELS[tool.condition]}
+          </p>
+        </div>
+      </div>
+      <div className="flex shrink-0 gap-2">
+        <button type="button" onClick={startEditing} className={secondaryButton}>
+          <Pencil className="size-4" aria-hidden="true" /> Edit
+        </button>
+        <button
+          type="button"
+          onClick={() => onDelete(tool._id)}
+          className="inline-flex items-center gap-1.5 rounded-full border border-red-300 px-3.5 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
+        >
+          <Trash2 className="size-4" aria-hidden="true" /> Delete
+        </button>
+      </div>
+    </li>
   );
 }
 
@@ -170,7 +418,7 @@ function CreateToolForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-lg border p-4">
+    <form onSubmit={handleSubmit} className="space-y-3 rounded-2xl border border-border bg-card p-5">
       <input
         className={inputClass}
         placeholder="Tool name (e.g. Cordless drill)"
@@ -211,11 +459,7 @@ function CreateToolForm() {
         onChange={(e) => setDescription(e.target.value)}
       />
       {error && <p className="text-sm text-red-600">{error}</p>}
-      <button
-        type="submit"
-        disabled={saving}
-        className="rounded-lg bg-emerald-600 px-5 py-2 font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
-      >
+      <button type="submit" disabled={saving} className={primaryButton}>
         {saving ? "Saving…" : "List tool"}
       </button>
     </form>

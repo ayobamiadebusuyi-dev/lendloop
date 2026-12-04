@@ -8,6 +8,7 @@ import {
   SignUpButton,
   UserButton,
 } from "@clerk/nextjs";
+import { Leaf } from "lucide-react";
 import ConvexClientProvider from "@/components/ConvexClientProvider";
 import StoreUser from "@/components/StoreUser";
 import AdminLink from "@/components/AdminLink";
@@ -21,6 +22,9 @@ export const metadata: Metadata = {
   description: "Borrow what you need. Lend what you don't.",
 };
 
+const navLink =
+  "text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground";
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -30,33 +34,52 @@ export default function RootLayout({
         <ClerkProvider>
           <ConvexClientProvider>
             <StoreUser />
-            <header className="flex items-center justify-between border-b px-6 py-3">
-              <nav className="flex items-center gap-5">
-                <Link href="/" className="text-lg font-semibold">
-                  LendLoop
-                </Link>
-                <Suspense>
-                  <Show when="signed-in">
-                    <Link href="/tools" className="text-sm text-neutral-600 hover:underline">
-                      Tools
-                    </Link>
-                    <Link href="/requests" className="text-sm text-neutral-600 hover:underline">
-                      Requests
-                    </Link>
-                    <AdminLink />
-                  </Show>
-                </Suspense>
-              </nav>
-              <div className="flex items-center gap-3">
-                <Suspense>
-                  <Show when="signed-out">
-                    <SignInButton />
-                    <SignUpButton />
-                  </Show>
-                  <Show when="signed-in">
-                    <UserButton />
-                  </Show>
-                </Suspense>
+            <header className="border-b border-border bg-card">
+              <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+                <nav className="flex items-center gap-5">
+                  <Link href="/" className="flex items-center gap-2.5" aria-label="LendLoop home">
+                    <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                      <Leaf className="size-5" strokeWidth={2.4} aria-hidden="true" />
+                    </span>
+                    <span className="text-xl font-bold tracking-tight">LendLoop</span>
+                  </Link>
+                  <Suspense>
+                    <Show when="signed-in">
+                      <Link href="/tools" className={navLink}>
+                        Tools
+                      </Link>
+                      <Link href="/requests" className={navLink}>
+                        Requests
+                      </Link>
+                      <AdminLink />
+                    </Show>
+                  </Suspense>
+                </nav>
+                <div className="flex items-center gap-3">
+                  <Suspense>
+                    <Show when="signed-out">
+                      <SignInButton mode="modal">
+                        <button
+                          type="button"
+                          className="rounded-full border border-border px-4 py-2 text-sm font-semibold transition-colors hover:bg-muted"
+                        >
+                          Sign in
+                        </button>
+                      </SignInButton>
+                      <SignUpButton mode="modal">
+                        <button
+                          type="button"
+                          className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                        >
+                          Sign up
+                        </button>
+                      </SignUpButton>
+                    </Show>
+                    <Show when="signed-in">
+                      <UserButton />
+                    </Show>
+                  </Suspense>
+                </div>
               </div>
             </header>
             {children}

@@ -2,9 +2,13 @@
 
 import { useState } from "react";
 import { useMutation } from "convex/react";
+import { CalendarPlus, Check } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import { Id } from "../../convex/_generated/dataModel";
 import { getErrorMessage } from "@/lib/errors";
+
+const inputCls =
+  "mt-1 w-full rounded-lg border bg-card px-2.5 py-1.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40";
 
 export default function BorrowForm({ toolId }: { toolId: Id<"tools"> }) {
   const request = useMutation(api.loans.request);
@@ -36,7 +40,8 @@ export default function BorrowForm({ toolId }: { toolId: Id<"tools"> }) {
 
   if (done && !open) {
     return (
-      <p className="mt-3 text-sm text-emerald-700">
+      <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
+        <Check className="h-4 w-4" />
         Request sent. Track it on the Requests page.
       </p>
     );
@@ -46,50 +51,63 @@ export default function BorrowForm({ toolId }: { toolId: Id<"tools"> }) {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="mt-3 rounded-lg border border-emerald-600 px-3 py-1.5 text-sm text-emerald-700 hover:bg-emerald-50"
+        className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-primary px-3 py-1.5 text-sm font-medium text-primary transition-colors hover:bg-secondary"
       >
+        <CalendarPlus className="h-4 w-4" />
         Request to borrow
       </button>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-3 space-y-2">
+    <form
+      onSubmit={handleSubmit}
+      className="mt-3 space-y-3 rounded-lg border bg-muted/50 p-3"
+    >
       <div className="grid grid-cols-2 gap-2">
-        <label className="text-xs text-neutral-500">
+        <label className="text-xs font-medium text-muted-foreground">
           From
           <input
             type="date"
+            required
             min={today}
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="mt-1 w-full rounded-lg border bg-transparent px-2 py-1.5 text-sm"
+            className={inputCls}
           />
         </label>
-        <label className="text-xs text-neutral-500">
+        <label className="text-xs font-medium text-muted-foreground">
           To
           <input
             type="date"
+            required
             min={startDate || today}
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="mt-1 w-full rounded-lg border bg-transparent px-2 py-1.5 text-sm"
+            className={inputCls}
           />
         </label>
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && (
+        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {error}
+        </p>
+      )}
       <div className="flex gap-2">
         <button
           type="submit"
           disabled={saving}
-          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
         >
           {saving ? "Sending…" : "Send request"}
         </button>
         <button
           type="button"
-          onClick={() => setOpen(false)}
-          className="rounded-lg border px-3 py-1.5 text-sm"
+          onClick={() => {
+            setOpen(false);
+            setError("");
+          }}
+          className="rounded-lg border bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
         >
           Cancel
         </button>
